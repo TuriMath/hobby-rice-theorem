@@ -210,7 +210,7 @@ theorem inBox_update {m : ℕ} {t : Cell n} {j : Fin n} {v : ℤ} (ht : inBox m 
   · simpa [h] using ht i
 
 /-- Covers of the top cell inside the box, with a given signed support. -/
-theorem fill_top_char {m k : ℕ} {σ : Finset (Cell n)} {U : Finset (Fin n × Bool)}
+theorem fill_top_char {m : ℕ} {σ : Finset (Cell n)} {U : Finset (Fin n × Bool)}
     (hbox : ∀ x ∈ σ, inBox m x) (hch : IsCh σ) {t : Cell n} (ht : t ∈ σ)
     (hall : ∀ x ∈ σ, cle x t) (hSt : SS σ = sgn t) (hSU : sgn t ⊆ U) {r : ℕ}
     (hr_ne : ∀ x ∈ σ, rk x ≠ r) (hrank : ∀ c ∈ Fill m σ U, rk c = r) (hrt : rk t + 1 = r) (c : Cell n) :
@@ -439,5 +439,93 @@ theorem cov_loose {m k : ℕ} (hm : 1 ≤ m) {t : Cell n} (htb : inBox m t) {U :
       cases b <;> cases hb₀ : b₀ <;> simp [hεℓ, hb₀]
       all_goals omega
     · simp [hij]
+
+
+theorem odd_of_full {t : Cell n} (h : rk t = (sgn t).card) : ∀ i, t i ≠ 0 → t i % 2 = 1 := by
+  have hsub : (univ.filter fun i => t i % 2 = 1) ⊆ univ.filter fun i => t i ≠ 0 := by
+    intro i hi
+    simp only [mem_filter, mem_univ, true_and] at hi ⊢
+    omega
+  have hcard : (univ.filter fun i => t i ≠ 0).card ≤ (univ.filter fun i => t i % 2 = 1).card := by
+    rw [← card_sgn]; exact h.symm.le
+  have heq := Finset.eq_of_subset_of_card_le hsub hcard
+  intro i hi
+  have : i ∈ univ.filter fun i => t i ≠ 0 := by simp [hi]
+  rw [← heq] at this
+  simpa using this
+
+theorem not_bdry_of_full {m : ℕ} (hm : 1 ≤ m) {t : Cell n} (h : rk t = (sgn t).card) :
+    ¬ bdry m t := by
+  rintro ⟨i, hi⟩
+  have := odd_of_full h i (by omega)
+  omega
+
+/-- **The cofacet count.**  A simplex `σ` of `k` cells whose signed support is inside `U`, `|U| = k`:
+the number of ways to complete it to a simplex with signed support exactly `U` is `2` (interior) or
+`1` (boundary) when `σ` is tight (`SS σ = U`), and `1` when it is loose (`SS σ ⊊ U`, `U` free of
+complementary pairs). -/
+theorem fill_count {m k : ℕ} (hm : 1 ≤ m) (hk : 1 ≤ k) {σ : Finset (Cell n)}
+    {U : Finset (Fin n × Bool)} (hbox : ∀ x ∈ σ, inBox m x) (hch : IsCh σ) (hcard : σ.card = k)
+    (hU : U.card = k) (hS : SS σ ⊆ U) (hfree : ∀ p ∈ U, (p.1, !p.2) ∉ U) :
+    (SS σ = U → (Fill m σ U).card = if (∀ c ∈ σ, bdry m c) then 1 else 2) ∧
+    (SS σ ≠ U → (Fill m σ U).card = 1) := by
+  have hne : σ.Nonempty := by
+    rw [← Finset.card_pos]; omega
+  have hrk : ∀ x ∈ σ, rk x ≤ k := fun x hx => by
+    have := hch.rk_le_SS hne hx
+    have := Finset.card_le_card hS
+    omega
+  obtain ⟨r, hr_le, hr_ne, hr_all⟩ := exists_missing hch hcard hrk
+  have hrank : ∀ c ∈ Fill m σ U, rk c = r := fun c hc => fill_rank hch hU hr_all hr_le hc
+  rcases lt_or_eq_of_le hr_le with hrlt | hreq
+  · -- the missing rank is below `k`: `σ` is tight and has a top cell of rank `k`
+    obtain ⟨t, ht, htk⟩ := hr_all k le_rfl (by omega)
+    have hall : ∀ x ∈ σ, cle x t := fun x hx => hch.below hx ht (by have := hrk x hx; omega)
+    have hSt : SS σ = sgn t := SS_eq_top ht hall
+    have htight : SS σ = U := by
+      apply Finset.eq_of_subset_of_card_le hS
+      rw [hSt, hU]
+      have := rk_le_card_sgn t
+      omega
+    have hbd : ¬ ∀ c ∈ σ, bdry m c := by
+      intro h
+      apply not_bdry_of_full hm (t := t) _ (h t ht)
+      have := rk_le_card_sgn t
+      have : (sgn t).card = k := by rw [← hSt, htight, hU]
+      omega
+    refine ⟨fun _ => ?_, fun h => absurd htight h⟩
+    rw [if_neg hbd]
+    rcases Nat.eq_zero_or_pos r with hr0 | hrpos
+    · subst hr0
+      obtain ⟨b, hb, hbk⟩ := hr_all 1 (by omega) (by omega)
+      exact fill_bottom hbox hch htight hr_ne hrank hb hbk
+    · obtain ⟨a, ha, hak⟩ := hr_all (r - 1) (by omega) (by omega)
+      obtain ⟨b, hb, hbk⟩ := hr_all (r + 1) (by omega) (by omega)
+      exact fill_mid hbox hch htight hr_ne hrank ha hb (by omega) hbk
+  · -- the missing rank is `k`: the top cell has rank `k - 1`
+    subst hreq
+    obtain ⟨t, ht, htk⟩ := hr_all (r - 1) (by omega) (by omega)
+    have hall : ∀ x ∈ σ, cle x t := fun x hx =>
+      hch.below hx ht (by have := hrk x hx; have := hr_ne x hx; omega)
+    have hSt : SS σ = sgn t := SS_eq_top ht hall
+    have hsU : sgn t ⊆ U := hSt ▸ hS
+    have hFill : Fill m σ U = (boxF n m).filter fun c => rk c = r ∧ cle t c ∧ sgn c = U := by
+      ext c
+      rw [fill_top_char hbox hch ht hall hSt hsU hr_ne hrank (by omega) c]
+      simp [mem_boxF]
+    have htb := hbox t ht
+    have hbdry : (∀ c ∈ σ, bdry m c) ↔ bdry m t :=
+      ⟨fun h => h t ht, fun h c hc => bdry_of_cle (hall c hc) h⟩
+    constructor
+    · intro htight
+      rw [hFill, cov_tight hm htb (hSt ▸ htight) hU (by omega)]
+      exact if_congr hbdry.symm rfl rfl
+    · intro hnt
+      rw [hFill]
+      have hlt : (sgn t).card < U.card :=
+        Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨hsU, fun h => hnt (hSt.trans h)⟩)
+      have hle := hch.card_le_SS hne
+      rw [hSt] at hle
+      exact cov_loose hm htb hsU hU (by omega) (by omega) hfree
 
 end TuriMath.HobbyRice.TC
