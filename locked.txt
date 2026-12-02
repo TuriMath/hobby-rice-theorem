@@ -1,1 +1,4 @@
 # sha256  path. Statements locked after their A<->B PR merged. Lines are only ever added (scripts/gate.py, check 6).
+2b6369822063b611bae0a9fb3fcb2fbd508bfdc6d0bd7bb132be8350aa928dea  Theorems/HobbyRice/A.lean
+c24239b45b060484f3caa878aaef1bca5ade6032c8c8d3de41cc390068ed75d6  Theorems/HobbyRice/B.lean
+026d603e590f9c038bb23c02fa8ad0de659d5f1b041c726e209ac52e383d6445  Theorems/HobbyRice/Equiv.lean
