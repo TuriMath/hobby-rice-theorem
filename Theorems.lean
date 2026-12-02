@@ -9,3 +9,5 @@ import Theorems.HobbyRice.Lemmas.TuckerFill
 import Theorems.HobbyRice.Lemmas.TuckerCount
 import Theorems.HobbyRice.Lemmas.TuckerParity
 import Theorems.HobbyRice.Lemmas.Tucker
+import Theorems.HobbyRice.Lemmas.PinkusComb
+import Theorems.HobbyRice.Lemmas.Pinkus
