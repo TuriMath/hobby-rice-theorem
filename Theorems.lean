@@ -2,3 +2,4 @@
 import Theorems.HobbyRice.A
 import Theorems.HobbyRice.B
 import Theorems.HobbyRice.Equiv
+import Theorems.HobbyRice.Lemmas.BorsukUlam
