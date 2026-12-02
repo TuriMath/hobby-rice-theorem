@@ -3,3 +3,9 @@ import Theorems.HobbyRice.A
 import Theorems.HobbyRice.B
 import Theorems.HobbyRice.Equiv
 import Theorems.HobbyRice.Lemmas.BorsukUlam
+import Theorems.HobbyRice.Lemmas.TuckerCells
+import Theorems.HobbyRice.Lemmas.TuckerLabels
+import Theorems.HobbyRice.Lemmas.TuckerFill
+import Theorems.HobbyRice.Lemmas.TuckerCount
+import Theorems.HobbyRice.Lemmas.TuckerParity
+import Theorems.HobbyRice.Lemmas.Tucker
