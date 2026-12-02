@@ -367,4 +367,93 @@ theorem TB_even (hm : 1 ≤ m)
       simp)
   simpa using hsum
 
+
+/-! ### Conclusion -/
+
+theorem free_of_chain (hfree : NoCompl m lab) {ρ : Finset (Cell n)} (hbox : ρ ⊆ boxF n m)
+    (hch : IsCh ρ) : ∀ p ∈ ρ.image lab, (p.1, !p.2) ∉ ρ.image lab := by
+  intro p hp hq
+  obtain ⟨a, ha, rfl⟩ := mem_image.mp hp
+  obtain ⟨b, hb, hbq⟩ := mem_image.mp hq
+  have hbq' : lab b = lneg (lab a) := hbq
+  rcases hch a ha b hb with h | h
+  · exact hfree a b (mem_boxF.mp (hbox ha)) (mem_boxF.mp (hbox hb)) h hbq'
+  · apply hfree b a (mem_boxF.mp (hbox hb)) (mem_boxF.mp (hbox ha)) h
+    rw [hbq', lneg_lneg]
+
+theorem aN_zero : aN m lab 0 = 1 := by
+  unfold aN
+  rw [Finset.card_eq_one]
+  refine ⟨{(0 : Cell n)}, ?_⟩
+  ext ρ
+  rw [mem_filter, mem_Lam, mem_singleton]
+  constructor
+  · rintro ⟨⟨hbox, hcard, hch, hS, hhap⟩, hl⟩
+    obtain ⟨c, rfl⟩ := Finset.card_eq_one.mp hcard
+    have hSc : SS {c} = sgn c := by
+      ext p; simp [mem_SS]
+    rw [hSc, Finset.card_eq_zero] at hS
+    congr 1
+    funext i
+    show c i = 0
+    by_contra hne
+    have hmem : (i, decide (0 < c i)) ∈ sgn c := by
+      rw [mem_sgn]
+      by_cases h : 0 < c i
+      · left; simp [h]
+      · right; simp [h]; omega
+    rw [hS] at hmem
+    exact notMem_empty _ hmem
+  · rintro rfl
+    have hSc : SS {(0 : Cell n)} = ∅ := by
+      ext p; simp [mem_SS, mem_sgn]
+    refine ⟨⟨?_, by simp, ?_, by rw [hSc]; rfl, by rw [hSc]; exact Finset.empty_subset _⟩, by simp⟩
+    · intro x hx
+      rw [mem_singleton] at hx
+      subst hx
+      exact mem_boxF.mpr (fun i => ⟨by simp, by simp⟩)
+    · intro a ha b hb
+      rw [mem_singleton] at ha hb
+      subst ha; subst hb
+      exact Or.inl (cle_refl _)
+
+theorem aN_top (hfree : NoCompl m lab) : aN m lab n = 0 := by
+  unfold aN
+  rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  intro ρ hρ hl
+  rw [mem_Lam] at hρ
+  obtain ⟨hbox, hcard, hch, hS, hhap⟩ := hρ
+  have hfr := free_of_chain m lab hfree hbox hch
+  have hinj : Set.InjOn (fun p : Fin n × Bool => p.1) (ρ.image lab : Set (Fin n × Bool)) := by
+    rintro ⟨i, b⟩ hp ⟨j, b'⟩ hq hij
+    simp only at hij
+    subst hij
+    by_contra hne
+    have hb : b' = !b := by cases b <;> cases b' <;> simp_all
+    subst hb
+    exact hfr (i, b) hp hq
+  have := Finset.card_le_card_of_injOn (fun p : Fin n × Bool => p.1) (t := (univ : Finset (Fin n)))
+    (fun _ _ => mem_univ _) hinj
+  simp at this
+  omega
+
+/-- **Tucker's lemma on the grid.** -/
+theorem cell_tucker (hm : 1 ≤ m)
+    (hodd : ∀ c : Cell n, inBox m c → bdry m c → lab (-c) = lneg (lab c)) :
+    ∃ a b : Cell n, inBox m a ∧ inBox m b ∧ cle a b ∧ lab b = lneg (lab a) := by
+  by_contra hno
+  push Not at hno
+  have hfree : NoCompl m lab := fun a b ha hb hab h => hno a b ha hb hab h
+  have : ∀ k, k ≤ n → (aN m lab k : ZMod 2) = 1 := by
+    intro k
+    induction k with
+    | zero => intro _; simp [aN_zero]
+    | succ k ih =>
+      intro hk
+      rw [parity_step m lab hm hfree (by omega), TB_even m lab hm hodd (by omega)]
+      simp [ih (by omega)]
+  have h := this n le_rfl
+  rw [aN_top m lab hfree] at h
+  simp at h
+
 end TuriMath.HobbyRice.TC
